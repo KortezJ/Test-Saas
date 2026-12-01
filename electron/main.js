@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildOverlayPrompt } from './overlayPrompts.js';
+import { buildOverlayPrompt, isOverlayResponseStyle, MAX_CUSTOM_INSTRUCTIONS_CHARS } from './overlayPrompts.js';
 import { generateOverlayAnswer } from './geminiOverlay.js';
 import { AssistantSessionManager } from './sessionManager.js';
 import { ActiveRequestRegistry } from './aiRequestRegistry.js';
@@ -77,6 +77,7 @@ loadLocalEnv();
 // acceleration can only be changed before the app starts, so toggling it uses
 // the same restart prompt as the launch-time window chrome.
 const initialSettings = loadSettingsPreference();
+let responsePreferences = normalizeResponsePreferences(initialSettings.responsePreferences);
 let hardwareAcceleration = initialSettings.hardwareAcceleration !== false;
 let appliedHardwareAcceleration = hardwareAcceleration;
 let transcriptionLanguage = isTranscriptionLanguage(initialSettings.transcriptionLanguage)
@@ -329,6 +330,17 @@ function saveSettingsPreference(patch = {}) {
   } catch (err) {
     console.error('[settings] Failed to save preferences:', err);
   }
+}
+
+function normalizeResponsePreferences(values) {
+  const preferences = {};
+  if (isOverlayResponseStyle(values?.responseStyle)) {
+    preferences.responseStyle = values.responseStyle;
+  }
+  if (typeof values?.customInstructions === 'string') {
+    preferences.customInstructions = values.customInstructions.slice(0, MAX_CUSTOM_INSTRUCTIONS_CHARS);
+  }
+  return preferences;
 }
 
 function assistantSnapshot() {
@@ -1343,6 +1355,23 @@ function registerOverlayIpc() {
   });
 
   ipcMain.handle('lectureAudio:getPrefs', () => lectureAudioPrefs);
+  ipcMain.handle('settings:get-response-preferences', (event) =>
+    mainWindow?.webContents === event.sender ? responsePreferences : null,
+  );
+  ipcMain.handle('settings:set-response-preferences', (event, values) => {
+    const fromDashboard = mainWindow?.webContents === event.sender;
+    if (!fromDashboard && overlayWindow?.webContents !== event.sender) return { ok: false };
+    const incoming = normalizeResponsePreferences(values);
+    // The overlay can import its old local settings, but dashboard edits take precedence.
+    const next = fromDashboard
+      ? { ...responsePreferences, ...incoming }
+      : { ...incoming, ...responsePreferences };
+    if (Object.keys(next).some((key) => next[key] !== responsePreferences[key])) {
+      responsePreferences = next;
+      saveSettingsPreference({ responsePreferences });
+    }
+    return { ok: true };
+  });
   ipcMain.handle('lectureAudio:getLanguage', () => transcriptionLanguage);
   ipcMain.handle('lectureAudio:setLanguage', (_event, language) => {
     if (!isTranscriptionLanguage(language)) return { ok: false };
@@ -1466,6 +1495,7 @@ function registerOverlayIpc() {
       : '';
     const preparedPrompt = buildOverlayPrompt({
       ...request,
+      ...(source === 'overlay' ? responsePreferences : {}),
       text,
       transcriptData: [request.transcriptData, requestContext].filter(Boolean).join('\n').slice(-MAX_ASSISTANT_TEXT_CHARS),
     });
@@ -1637,12 +1667,6 @@ function registerOverlayIpc() {
     Boolean(overlayWindow && !overlayWindow.isDestroyed()),
   );
 
-  ipcMain.on('desk:open-settings', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.show();
-      mainWindow.focus();
-    }
-  });
 }
 
 function registerDisplayMediaHandler() {

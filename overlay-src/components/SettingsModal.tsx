@@ -3,18 +3,8 @@ import { XIcon } from './Icons';
 import OverlaySelect from './OverlaySelect';
 import type { LectureAudioSource } from '../lib/deepgram';
 
-const RESPONSE_STYLE_OPTIONS = [
-  { value: 'adaptive', label: 'Adaptive' },
-  { value: 'concise', label: 'Concise' },
-  { value: 'steps', label: 'Step-by-step' },
-  { value: 'tutor', label: 'Tutor' },
-  { value: 'hints', label: 'Hints' },
-  { value: 'custom', label: 'Custom' },
-];
-
 interface SettingsProps {
   onClose: () => void;
-  onLogout?: () => void;
   availableScreens?: number;
   selectedScreen?: number;
   onScreenChange?: (screen: number) => void;
@@ -25,7 +15,6 @@ interface SettingsProps {
 
 const SettingsModal: React.FC<SettingsProps> = ({
   onClose,
-  onLogout,
   availableScreens = 1,
   selectedScreen = 0,
   onScreenChange,
@@ -36,10 +25,6 @@ const SettingsModal: React.FC<SettingsProps> = ({
   const [backgroundTheme, setBackgroundTheme] = useState(() => localStorage.getItem('background_theme') || 'transparent');
   const [overlayScale, setOverlayScale] = useState(() => parseFloat(localStorage.getItem('overlay_scale') || '1.0'));
   const [overlayOpacity, setOverlayOpacity] = useState(() => parseFloat(localStorage.getItem('overlay_opacity') || '1.0'));
-  const [responseStyle, setResponseStyle] = useState(() => localStorage.getItem('overlay_response_style') || 'adaptive');
-  const [customInstructions, setCustomInstructions] = useState(
-    () => (localStorage.getItem('overlay_custom_instructions') || '').slice(0, 1200),
-  );
   const [localAudioSource, setLocalAudioSource] = useState<LectureAudioSource>(() => {
     const saved = localStorage.getItem('lecture_audio_source');
     return saved === 'microphone' ? 'microphone' : 'system';
@@ -70,19 +55,6 @@ const SettingsModal: React.FC<SettingsProps> = ({
     localStorage.setItem('overlay_opacity', String(opacity));
     window.dispatchEvent(new CustomEvent('overlayOpacityChanged', { detail: opacity }));
     window.dispatchEvent(new Event('storage'));
-  };
-
-  const handleResponseStyleChange = (style: string) => {
-    setResponseStyle(style);
-    localStorage.setItem('overlay_response_style', style);
-    window.dispatchEvent(new CustomEvent('overlayResponseStyleChanged', { detail: style }));
-    window.dispatchEvent(new Event('storage'));
-  };
-
-  const handleCustomInstructionsChange = (value: string) => {
-    const nextValue = value.slice(0, 1200);
-    setCustomInstructions(nextValue);
-    localStorage.setItem('overlay_custom_instructions', nextValue);
   };
 
   const handleAudioSourceChange = (source: LectureAudioSource) => {
@@ -310,44 +282,6 @@ const SettingsModal: React.FC<SettingsProps> = ({
 
               <div style={styles.divider} />
 
-              {/* AI Response */}
-              <div style={styles.sectionHeader}>AI Response</div>
-
-              <div style={styles.settingRowHorizontal}>
-                <div style={styles.cardHeader}>
-                  <span style={styles.cardLabel}>Response Style</span>
-                  <span style={styles.cardHint}>Choose how much explanation the AI gives.</span>
-                </div>
-                <OverlaySelect
-                  width={140}
-                  aria-label="AI response style"
-                  value={responseStyle}
-                  onChange={handleResponseStyleChange}
-                  options={RESPONSE_STYLE_OPTIONS}
-                />
-              </div>
-
-              <div style={styles.settingRow}>
-                <div style={styles.cardHeader}>
-                  <span style={styles.cardLabel}>Custom Response Instructions</span>
-                  <span style={styles.cardHint}>Optional preferences for format, tone, or teaching style.</span>
-                </div>
-                <textarea
-                  value={customInstructions}
-                  onChange={(e) => handleCustomInstructionsChange(e.target.value)}
-                  maxLength={1200}
-                  placeholder="Example: Put the answer first, use short bullets, and define symbols briefly."
-                  style={styles.customTextarea}
-                  aria-label="Custom response instructions"
-                />
-                <div style={styles.customInstructionFooter}>
-                  <span>Used as a preference, not a replacement for accuracy rules.</span>
-                  <span>{customInstructions.length}/1200</span>
-                </div>
-              </div>
-
-              <div style={styles.divider} />
-
               {/* Display */}
               <div style={styles.sectionHeader}>Display</div>
 
@@ -368,62 +302,7 @@ const SettingsModal: React.FC<SettingsProps> = ({
                 />
               </div>
 
-              <div style={styles.divider} />
-
-              {/* Account */}
-              <div style={styles.sectionHeader}>Account</div>
-
-              <div style={{ ...styles.settingRowHorizontal, borderBottom: 'none' }}>
-                <div style={styles.cardHeader}>
-                  <span style={styles.cardLabel}>Sign Out</span>
-                  <span style={styles.cardHint}>Log out of your HeySolvely session.</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onLogout?.();
-                  }}
-                  style={{
-                    padding: '7px 14px',
-                    borderRadius: '8px',
-                    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    color: '#f87171',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                    fontFamily: 'inherit',
-                    outline: 'none',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.28)';
-                    e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.5)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.15)';
-                    e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.3)';
-                  }}
-                >
-                  Log out
-                </button>
-              </div>
             </section>
-            <div style={styles.dashboardNotice}>
-              <div style={styles.dashboardNoticeTitle}>Keyboard shortcuts</div>
-              <div style={styles.dashboardNoticeText}>Edit your keyboard shortcuts in Dashboard Settings.</div>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  (window as any).electron?.ipcRenderer?.send('desk:open-settings');
-                }}
-                style={styles.dashboardSettingsButton}
-              >
-                Open Dashboard Settings
-              </button>
-            </div>
           </div>
         </div>
       </div>
@@ -492,35 +371,6 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     gap: '0px',
-  },
-  dashboardNotice: {
-    margin: '2px 10px 10px',
-    padding: '9px 10px',
-    borderRadius: '8px',
-    background: 'rgba(56, 189, 248, 0.08)',
-    border: '1px solid rgba(56, 189, 248, 0.18)',
-  },
-  dashboardNoticeTitle: {
-    color: 'rgba(255, 255, 255, 0.82)',
-    fontSize: '11px',
-    fontWeight: 600,
-    marginBottom: '3px',
-  },
-  dashboardNoticeText: {
-    color: 'rgba(255, 255, 255, 0.48)',
-    fontSize: '10px',
-    lineHeight: 1.35,
-  },
-  dashboardSettingsButton: {
-    marginTop: '12px',
-    padding: '8px 12px',
-    border: '1px solid rgba(56, 189, 248, 0.35)',
-    borderRadius: '8px',
-    background: 'rgba(56, 189, 248, 0.12)',
-    color: '#bae6fd',
-    cursor: 'pointer',
-    fontSize: '12px',
-    fontWeight: 600,
   },
   sectionHeader: {
     fontSize: '11px',
@@ -594,29 +444,6 @@ const styles: Record<string, React.CSSProperties> = {
     color: 'rgba(254, 202, 202, 0.9)',
     fontSize: '10px',
     lineHeight: 1.4,
-  },
-  customTextarea: {
-    width: '100%',
-    minHeight: '68px',
-    resize: 'vertical' as const,
-    boxSizing: 'border-box' as const,
-    padding: '9px 10px',
-    borderRadius: '8px',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
-    background: 'rgba(255, 255, 255, 0.05)',
-    color: 'rgba(255, 255, 255, 0.9)',
-    fontSize: '11px',
-    lineHeight: 1.4,
-    fontFamily: 'inherit',
-    outline: 'none',
-  },
-  customInstructionFooter: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    gap: '12px',
-    color: 'rgba(255, 255, 255, 0.28)',
-    fontSize: '10px',
-    lineHeight: 1.3,
   },
   badge: {
     fontSize: '11px',

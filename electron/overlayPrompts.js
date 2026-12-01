@@ -9,7 +9,7 @@
  */
 
 const MAX_CONTEXT_CHARS = 12_000;
-const MAX_CUSTOM_INSTRUCTIONS_CHARS = 1_200;
+export const MAX_CUSTOM_INSTRUCTIONS_CHARS = 1_200;
 
 function cleanContext(value, max = MAX_CONTEXT_CHARS) {
   if (typeof value !== 'string') return '';
@@ -91,8 +91,12 @@ const RESPONSE_STYLE_PROMPTS = {
   custom: `Response style: custom. Follow the user's custom response preferences below when they are relevant. Keep the answer focused and proportional unless the user explicitly asks for more depth.`,
 };
 
+export function isOverlayResponseStyle(style) {
+  return typeof style === 'string' && Object.hasOwn(RESPONSE_STYLE_PROMPTS, style);
+}
+
 function responseStylePrompt(style) {
-  return RESPONSE_STYLE_PROMPTS[style] || RESPONSE_STYLE_PROMPTS.adaptive;
+  return RESPONSE_STYLE_PROMPTS[isOverlayResponseStyle(style) ? style : 'adaptive'];
 }
 
 function buildContextSection({ text, imageBase64, transcriptData, autoScan = false }) {
@@ -158,7 +162,7 @@ export function buildOverlayPrompt({
     user: buildContextSection({ text, imageBase64, transcriptData, autoScan: Boolean(autoScan) }),
     hasImage: Boolean(imageBase64),
     hasTranscript: Boolean(cleanContext(transcriptData)),
-    responseStyle: RESPONSE_STYLE_PROMPTS[responseStyle] ? responseStyle : 'adaptive',
+    responseStyle: isOverlayResponseStyle(responseStyle) ? responseStyle : 'adaptive',
     hasCustomInstructions: Boolean(cleanedCustomInstructions),
     autoScan: Boolean(autoScan),
   };

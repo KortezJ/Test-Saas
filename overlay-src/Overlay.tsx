@@ -964,13 +964,6 @@ const Overlay: React.FC = () => {
     }
   }, []);
 
-  const syncOverlaySession = useCallback((session: unknown) => {
-    const send = (window as any).electron?.ipcRenderer?.send;
-    if (typeof send === 'function') {
-      send('auth:session-updated', session ?? null);
-    }
-  }, []);
-
   const applyIncomingSession = useCallback(async (session: any) => {
     setAuthError('');
     setAuthReady(true);
@@ -1056,7 +1049,7 @@ const Overlay: React.FC = () => {
     return () => {
       subscription.unsubscribe();
     };
-  }, [clearOverlayAuthState, syncOverlaySession]);
+  }, [clearOverlayAuthState]);
 
   // Listen for storage events (when auth changes in another partition/window)
   useEffect(() => {
@@ -1272,20 +1265,15 @@ const Overlay: React.FC = () => {
     return () => clearInterval(interval);
   }, [isThinking, isSmartMode, isAnswerOnlyMode]);
 
-  const handleLogout = async () => {
-    setShowInputMenu(false);
-    try {
-      await supabase.auth.signOut();
-      syncOverlaySession(null);
-    } catch (err) {
-      console.warn('Logout error:', err);
-    }
-    if ((window as any).electron?.ipcRenderer?.send) {
-      (window as any).electron.ipcRenderer.send('close-overlay');
-    } else if ((window as any).app?.win?.close) {
-      (window as any).app.win.close();
-    }
-  };
+  useEffect(() => {
+    const responseStyle = localStorage.getItem('overlay_response_style');
+    const customInstructions = localStorage.getItem('overlay_custom_instructions');
+    if (responseStyle === null && customInstructions === null) return;
+    void (window as any).electron?.ipcRenderer?.invoke('settings:set-response-preferences', {
+      responseStyle,
+      customInstructions,
+    }).catch((error: unknown) => console.warn('Could not import the overlay response preferences:', error));
+  }, []);
 
   const [selectedScreen, setSelectedScreen] = useState(0);
   const [availableScreens, setAvailableScreens] = useState<number>(1);
@@ -2395,7 +2383,6 @@ const Overlay: React.FC = () => {
         {showSettings && (
           <SettingsModal
             onClose={() => setShowSettings(false)}
-            onLogout={handleLogout}
             selectedScreen={selectedScreen}
             availableScreens={availableScreens}
             audioSource={lectureAudioSource}

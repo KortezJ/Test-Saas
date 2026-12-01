@@ -426,6 +426,19 @@ export default function SettingsModal({
   const [customInstructions, setCustomInstructions] = useState(() => localStorage.getItem('overlay_custom_instructions') || '');
 
   useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    window.app?.settings?.getResponsePreferences?.()
+      .then((preferences) => {
+        if (!active || !preferences) return;
+        if (preferences.responseStyle !== undefined) setResponseStyle(preferences.responseStyle);
+        if (preferences.customInstructions !== undefined) setCustomInstructions(preferences.customInstructions);
+      })
+      .catch((error) => console.warn('Could not load AI response preferences:', error));
+    return () => { active = false; };
+  }, [isOpen]);
+
+  useEffect(() => {
     let active = true;
     window.app?.overlay?.getTranscriptionLanguage?.()
       .then((language) => {
@@ -614,6 +627,11 @@ export default function SettingsModal({
   const savePreference = (key, value, eventName) => {
     localStorage.setItem(key, String(value));
     if (eventName) window.dispatchEvent(new CustomEvent(eventName, { detail: value }));
+  };
+
+  const saveResponsePreferences = (preferences) => {
+    window.app?.settings?.setResponsePreferences?.(preferences)
+      .catch((error) => console.warn('Could not save AI response preferences:', error));
   };
 
   const handleToggleHardwareAcceleration = async () => {
@@ -1050,10 +1068,13 @@ export default function SettingsModal({
                     </div>
                     <select
                       className="settings-select-btn"
+                      aria-label="Response Style"
                       value={responseStyle}
                       onChange={(event) => {
-                        setResponseStyle(event.target.value);
-                        savePreference('overlay_response_style', event.target.value, 'overlayResponseStyleChanged');
+                        const style = event.target.value;
+                        setResponseStyle(style);
+                        savePreference('overlay_response_style', style);
+                        saveResponsePreferences({ responseStyle: style });
                       }}
                     >
                       <option value="adaptive">Adaptive</option>
@@ -1061,6 +1082,7 @@ export default function SettingsModal({
                       <option value="steps">Step-by-step</option>
                       <option value="tutor">Tutor</option>
                       <option value="hints">Hints</option>
+                      <option value="custom">Custom</option>
                     </select>
                   </div>
 
@@ -1071,6 +1093,7 @@ export default function SettingsModal({
                     </div>
                     <textarea
                       className="settings-preference-textarea"
+                      aria-label="Custom Response Instructions"
                       value={customInstructions}
                       maxLength={1200}
                       placeholder="Example: use short steps and explain symbols briefly."
@@ -1078,6 +1101,7 @@ export default function SettingsModal({
                         const value = event.target.value.slice(0, 1200);
                         setCustomInstructions(value);
                         savePreference('overlay_custom_instructions', value);
+                        saveResponsePreferences({ customInstructions: value });
                       }}
                     />
                   </div>
