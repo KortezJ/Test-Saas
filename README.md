@@ -24,3 +24,5 @@ npm run release:win
 ```
 
 The portable Windows artifact is written to `release/`. Pushing a `v*` tag runs the GitHub Actions release workflow and publishes the artifact to GitHub Releases.
+
+Release notes are generated from the commit messages included in each update. Use clear commit subjects so the automatic patch notes stay useful.

@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -50,6 +52,31 @@ jobs:
           if ($null -eq $exe) { throw 'electron-builder did not produce a Windows executable.' }
           Copy-Item -LiteralPath $exe.FullName -Destination 'release/HeySolvely-Portable.exe' -Force
 
+      - name: Create patch notes
+        shell: bash
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          range="$GITHUB_SHA"
+          if [[ -n "${EVENT_BEFORE:-}" && ! "$EVENT_BEFORE" =~ ^0+$ ]] && git cat-file -e "$EVENT_BEFORE^{commit}" 2>/dev/null; then
+            range="$EVENT_BEFORE..$GITHUB_SHA"
+          fi
+          {
+            echo "# HeySolvely patch notes"
+            echo
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+              echo "Release: $GITHUB_REF_NAME"
+            else
+              echo "Build: $GITHUB_SHA"
+            fi
+            echo
+            echo "Changes:"
+            git log --format='- %s (%h)' "$range"
+            echo
+            echo "Commit: $GITHUB_SHA"
+          } > release/patch-notes.md
+
       - name: Update rolling latest release
         if: github.ref == 'refs/heads/main'
         shell: bash
@@ -59,15 +86,22 @@ jobs:
           set -euo pipefail
           if gh release view latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true
-            gh release edit latest --repo "$GITHUB_REPOSITORY" --title "HeySolvely latest build" --notes "Automatically refreshed from main at $GITHUB_SHA."
+            gh release edit latest --repo "$GITHUB_REPOSITORY" --title "HeySolvely latest build" --notes-file release/patch-notes.md
             gh release upload latest release/HeySolvely-Portable.exe --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create latest release/HeySolvely-Portable.exe --repo "$GITHUB_REPOSITORY" --title "HeySolvely latest build" --notes "Automatically built from main at $GITHUB_SHA." --target "$GITHUB_SHA"
+            gh release create latest release/HeySolvely-Portable.exe --repo "$GITHUB_REPOSITORY" --title "HeySolvely latest build" --notes-file release/patch-notes.md --target "$GITHUB_SHA"
           fi
 
-      - name: Publish GitHub release asset
+      - name: Publish GitHub release with patch notes
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: release/HeySolvely-Portable.exe
-          generate_release_notes: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "HeySolvely $GITHUB_REF_NAME" --notes-file release/patch-notes.md
+            gh release upload "$GITHUB_REF_NAME" release/HeySolvely-Portable.exe --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release/HeySolvely-Portable.exe --repo "$GITHUB_REPOSITORY" --title "HeySolvely $GITHUB_REF_NAME" --notes-file release/patch-notes.md --verify-tag
+          fi
