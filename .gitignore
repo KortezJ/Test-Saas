@@ -12,5 +12,5 @@ artifacts/
 .electron-*/
 *.log
 
-# The public website lives in the sibling Mock Design project.
+# The official website is maintained in its own repository.
 Website/

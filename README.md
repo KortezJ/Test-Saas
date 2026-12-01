@@ -1,6 +1,6 @@
 # HeySolvely Desktop
 
-The Windows desktop app and study overlay for HeySolvely. The public website is maintained separately in the sibling `Mock Design` project.
+The Windows desktop app and study overlay for HeySolvely. The official website is maintained separately in the `HeySolvely-Official-Website` repository.
 
 ## Local development
 
