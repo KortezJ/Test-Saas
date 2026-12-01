@@ -1,0 +1,217 @@
+/* Custom title bar — ported from DesktopApp/DeskApp-Vis/style.css
+   (.titlebar, .search-container, .win-btn). */
+
+:root {
+  --titlebar-control-size: 32px;
+  --icon-win: #a3a3a3;
+}
+
+.titlebar {
+  flex-shrink: 0;
+  height: calc(var(--titlebar-control-size) + 12px);
+  background: transparent;
+  -webkit-app-region: drag;
+}
+
+.titlebar-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding: 0 0 0 16px;
+}
+
+.titlebar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  -webkit-app-region: no-drag;
+}
+
+/* ---------- right side ---------- */
+
+/* Placeholder mark — swap for the real logo asset. */
+.titlebar-logo {
+  display: flex;
+  align-items: center;
+  padding-right: 14px;
+  color: var(--text);
+}
+
+.titlebar-logo img {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+
+.titlebar-actions {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  -webkit-app-region: no-drag;
+}
+
+.profile-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-btn {
+  position: relative;
+  overflow: hidden;
+  width: var(--titlebar-control-size);
+  height: var(--titlebar-control-size);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: var(--text-muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.profile-btn:hover {
+  background: var(--card-hover);
+  color: var(--text);
+}
+
+.profile-btn::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  z-index: 2;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    transparent 38%,
+    rgba(255, 255, 255, 0.08) 44%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 255, 255, 0.08) 56%,
+    transparent 62%,
+    transparent 100%
+  );
+  transform: translateX(-120%) skewX(-12deg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.profile-btn:hover::before {
+  opacity: 1;
+  animation: profile-btn-shimmer 1.35s ease-in-out infinite;
+}
+
+@keyframes profile-btn-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-12deg);
+  }
+  100% {
+    transform: translateX(120%) skewX(-12deg);
+  }
+}
+
+.profile-avatar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- window controls ---------- */
+
+.titlebar-controls {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+
+.win-btn {
+  position: relative;
+  width: 46px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.win-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.win-btn::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--icon-win);
+}
+
+.win-minimize::after {
+  width: 10px;
+  height: 1px;
+}
+
+.win-maximize::after {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--icon-win);
+  background: transparent;
+}
+
+.win-maximize.win-restore::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--icon-win);
+  background: var(--canvas);
+  transform: translate(calc(-50% - 2px), calc(-50% - 2px));
+}
+
+.win-maximize.win-restore::after {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--icon-win);
+  background: transparent;
+  transform: translate(calc(-50% + 2px), calc(-50% + 2px));
+}
+
+.win-close::before,
+.win-close::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 1.2px;
+  background: var(--icon-win);
+  transition: background-color 0.2s ease;
+}
+
+.win-close::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.win-close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.win-close:hover {
+  background: #c42b1c;
+}
+
+.win-close:hover::before,
+.win-close:hover::after {
+  background: #fafafa;
+}

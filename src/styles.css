@@ -1,0 +1,179 @@
+\\\button, input, select, textarea {
+  font-family: inherit;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #0b0b0e;
+  color: var(--text);
+  overflow: hidden;
+  user-select: none;
+}
+
+.auth-container {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b0b0e;
+}
+
+/* Window shell: title bar on top, view fills the rest. */
+.shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.shell-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.app-content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.app-content h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.app-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* Primary action button. Same treatment as the "Install HeySolvely" CTA on
+   the marketing site (Website/src/index.css → .hero-cta-btn). */
+.btn-primary {
+  height: 46px;
+  padding: 13px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+
+  border: none;
+  border-radius: 10px;
+  background-color: #0096F3;
+  background-blend-mode: overlay, normal;
+  background-image:
+    radial-gradient(
+      101.79% 101.79% at 65.61% 81.79%,
+      rgba(255, 255, 255, 0.6) 0px,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    radial-gradient(114.65% 114.65% at 9.73% 17.27%, rgb(56, 189, 248) 0px, rgba(0, 150, 243) 100%);
+  box-shadow:
+    0 8px 24px 0 rgba(0, 150, 243, 0.45),
+    inset -3px -3px 4px 0 rgba(224, 242, 254, 0.4),
+    inset 4px 4px 4px 0 rgba(0, 119, 194, 0.15);
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.btn-primary:hover {
+  transform: scale(1.03);
+  box-shadow:
+    0 12px 30px 0 rgba(0, 150, 243, 0.65),
+    inset -3px -3px 4px 0 rgba(224, 242, 254, 0.5),
+    inset 4px 4px 4px 0 rgba(0, 119, 194, 0.25);
+}
+
+.btn-primary:active {
+  transform: scale(0.97);
+}
+
+.btn-stack {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn {
+  padding: 10px 20px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--card-hover);
+  border-color: var(--accent);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Cluely-style user message bubble adapted to the brand sky blue scheme */
+.cluely-user-message {
+  border-radius: 11px 11px 4px 11px;
+  color: var(--foreground, #ffffff);
+  background: linear-gradient(180deg, #0077c2 0%, #005085 100%);
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.18),
+    0 0 0 0.5px #0077c2,
+    inset 0 -1px #005085,
+    inset 0 0.5px #7dd3fc;
+}
+
+/* Cluely-style send button appearance adapted to brand sky blue scheme */
+.overlay-send-button {
+  color: #f5f8ff;
+  background: linear-gradient(180deg, #0077c2 0%, #005085 100%);
+  border: 0;
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 .5px #0077c2,
+    0 85px 34px #00000005,
+    0 48px 29px #00000014,
+    0 21px 21px #00000021,
+    0 5px 12px #00000029,
+    inset 0 -1px #005085,
+    inset 0 .5px #7dd3fc;
+  transition: transform .15s ease, filter .15s ease;
+}
+
+.overlay-send-button:hover {
+  filter: brightness(1.1);
+}
+
+.overlay-send-button:active {
+  filter: brightness(0.95);
+}

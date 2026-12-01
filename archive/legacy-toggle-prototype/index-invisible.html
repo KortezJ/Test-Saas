@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-touch-fullscreen" content="yes">
+  <meta name="screen-capture" content="false">
+  <meta name="cursor-behavior" content="hidden">
+  <title>Folder App - Invisible Mode</title>
+  <style>
+    * {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      -khtml-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+
+    body {
+      background: transparent;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      touch-action: manipulation;
+      cursor: none !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body #root {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+    }
+
+    /* ===== CURSOR FIX: Always arrow, never changes ===== */
+    html * {
+      cursor: !important;
+      cursor: default !important;
+    }
+
+    body {
+      cursor: default !important;
+    }
+
+    /* ===== HOVER EFFECTS: Completely disable ===== */
+    /* Kill all onmouseover/onmouseout effects */
+    *,
+    *::before,
+    *::after {
+      -webkit-transition: none !important;
+      transition: none !important;
+      -webkit-animation: none !important;
+      animation: none !important;
+    }
+
+    /* Disable all hover states globally */
+    html,
+    body {
+      -webkit-touch-callout: none !important;
+      -webkit-user-select: none !important;
+      -khtml-user-select: none !important;
+      -moz-user-select: none !important;
+      -ms-user-select: none !important;
+      user-select: none !important;
+      touch-action: none !important;
+    }
+
+    /* Kill every possible hover effect */
+    a:hover,
+    button:hover,
+    div:hover,
+    span:hover,
+    img:hover,
+    input:hover,
+    select:hover,
+    textarea:hover {
+      background: transparent !important;
+      color: inherit !important;
+      border-color: inherit !important;
+      box-shadow: none !important;
+      transform: none !important;
+      width: auto !important;
+      height: auto !important;
+    }
+
+    /* Ensure no CSS hover pseudo-classes fire */
+    [onmouseover],
+    [onmouseout],
+    [onmouseenter],
+    [onmouseleave] {
+      pointer-events: none !important;
+    }
+
+    /* Kill tooltips and native browser hints */
+    * {
+      outline: none !important;
+    }
+
+    /* Suppress any ::after/::before hover-generated content */
+    *::before,
+    *::after {
+      content: none !important;
+      display: none !important;
+    }
+
+    /* ===== MAKE EVERYTHING INVISIBLE TO CAPTURE ===== */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: black;
+      z-index: 999999;
+      pointer-events: auto;
+    }
+
+    .visible-content,
+    .visible,
+    .app-content {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+    }
+
+    .invisible-wrapper {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+    }
+
+    /* ===== CLICK HANDLING ===== */
+    /* Make clicks go through to whatever's underneath */
+    html {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Ensure no focus rings appear on click */
+    *:focus,
+    *:active {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    /* ===== KEYBOARD NAVIGATION OFF ===== */
+    body {
+      -khtml-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+
+    /* Remove any default form styling that might show */
+    input,
+    select,
+    textarea {
+      -webkit-appearance: none !important;
+      -moz-appearance: none !important;
+      appearance: none !important;
+      background: transparent !important;
+      border: none !important;
+    }
+
+    /* ===== ANY ANIMATIONS OFF ===== */
+    @keyframes none {
+      from { background: transparent; }
+      to { background: transparent; }
+    }
+
+    .no-animation * {
+      animation: none !important;
+      transition: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="invisible-wrapper">
+    <div id="root">
+      <!-- Invisible content area -->
+      <!-- Screenshare tools will capture this as black/empty -->
+      <p class="invisible-text">Window active - all UI elements hidden for undetectable operation</p>
+    </div>
+  </div>
+
+  <script>
+    // Prevent any screen capture detection
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: () => Promise.reject(new Error('Screen capture disabled')),
+        enumerateDevices: () => Promise.resolve([])
+      }
+    });
+
+    // Hide custom cursors and hover effects
+    document.addEventListener('DOMContentLoaded', () => {
+      // Force cursor to remain as default arrow
+      document.body.style.cursor = 'default';
+      
+      // Remove any existing tooltips or popups
+      const existingTooltips = document.querySelectorAll('[role="tooltip"], .tooltip');
+      existingTooltips.forEach(t => t.remove());
+      
+      // Kill any hover timers or effects
+      const styleSheets = document.styleSheets;
+      for (let i = 0; i < styleSheets.length; i++) {
+        const rules = styleSheets[i].cssRules;
+        for (let j = 0; j < rules.length; j++) {
+          if (rules[j].selectorText && rules[j].selectorText.includes(':hover')) {
+            styleSheets[i].deleteRule(j);
+            j--;
+          }
+        }
+      }
+    });
+
+    // Keep the window alive but unseen
+    setTimeout(() => {
+      const style = document.createElement('style');
+      style.textContent = `
+        * {
+          -webkit-print-color-adjust: !important !important;
+          print-color-adjust: !important !important;
+        }
+        html, body { cursor: default !important; }
+      `;
+      document.head.appendChild(style);
+    }, 100);
+
+    // Periodic signal to main process
+    setInterval(() => {
+      window.electronAPI && window.electronAPI.onModeChange && 
+        window.electronAPI.onModeChange(() => {});
+    }, 5000);
+  </script>
+</body>
+</html>

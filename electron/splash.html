@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Loading</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        user-select: none;
+        -webkit-app-region: drag;
+        cursor: default;
+      }
+
+      .splash {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 26px;
+
+        border-radius: 14px;
+        background: linear-gradient(160deg, #6a6a83 0%, #5a5a70 55%, #52526a 100%);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        color: #fff;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+        opacity: 0;
+        animation: splash-in 260ms ease forwards;
+        transition: opacity 300ms ease;
+      }
+
+      /* Main process adds this class just before the window closes. */
+      .splash.is-exiting {
+        opacity: 0;
+        animation: none;
+      }
+
+      .splash-mark {
+        width: 88px;
+        height: 88px;
+      }
+
+      .splash-name {
+        margin: 0;
+        font-size: 34px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      /* Pushes the spinner toward the lower third, like a classic splash. */
+      .splash-spinner {
+        margin-top: 34px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.22);
+        border-top-color: rgba(255, 255, 255, 0.92);
+        animation: splash-spin 700ms linear infinite;
+      }
+
+      @keyframes splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes splash-in {
+        to {
+          opacity: 1;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .splash-spinner {
+          animation-duration: 2.4s;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="splash" id="splash">
+      <!-- Relative path: this file is loaded by Electron, not served by Vite. -->
+      <img class="splash-mark" src="./assets/heysolvely-mark.png" alt="" aria-hidden="true" />
+
+      <h1 class="splash-name">HeySolvely</h1>
+
+      <div class="splash-spinner" role="status" aria-label="Loading"></div>
+    </div>
+  </body>
+</html>

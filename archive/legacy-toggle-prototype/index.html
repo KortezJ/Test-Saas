@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Folder App - Toggle Modes</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0a0f;
+      color: #e8e8f0;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    .container {
+      background: #1a1a24;
+      padding: 30px 40px;
+      border-radius: 12px;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: 0 0 30px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-top: 0;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .mode-display {
+      font-size: 18px;
+      margin-bottom: 25px;
+      padding: 12px 20px;
+      background: #2a2a3a;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .mode-detected {
+      color: #4ade80;
+      border: 1px solid #4ade80;
+    }
+
+    .mode-undetectable {
+      color: #f87171;
+      border: 1px solid #f87171;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 24px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:focus {
+      outline: 2px solid #4ade80;
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: #4ade80;
+      color: #0a0a0f;
+    }
+
+    .btn-primary:hover {
+      background: #22c55e;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(74, 222, 128, 0.3);
+    }
+
+    .btn-secondary {
+      background: #6b7280;
+      color: #f9fafb;
+    }
+
+    .btn-secondary:hover {
+      background: #4b5563;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(107, 114, 128, 0.3);
+    }
+
+    .btn-warning {
+      background: #f6ad55;
+      color: #0a0a0f;
+    }
+
+    .btn-warning:hover {
+      background: #f97316;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(246, 173, 85, 0.3);
+    }
+
+    .settings-label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: #9ca3af;
+    }
+
+    .status {
+      margin-top: 20px;
+      padding: 12px;
+      background: #1a1a24;
+      border-radius: 8px;
+      text-align: center;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Folder App</h1>
+    
+    <div class="mode-display" id="modeDisplay">Starting...</div>
+    
+    <button class="btn btn-primary" id="toggleModeBtn">Toggle Mode</button>
+    
+    <button class="btn btn-secondary" id="toggleTrackingBtn">Toggle Tracking</button>
+    
+    <button class="btn btn-warning" id="toggleAlwaysBtn">Always On Top</button>
+    
+    <button class="btn btn-warning" id="toggleOverlayBtn">Toggle Invisible Overlay</button>
+    
+    <div class="status" id="status">Ready</div>
+  </div>
+
+  <script type="module">
+    import { electronAPI } from './preload.js';
+    
+    const modeDisplay = document.getElementById('modeDisplay');
+    const toggleModeBtn = document.getElementById('toggleModeBtn');
+    const toggleTrackingBtn = document.getElementById('toggleTrackingBtn');
+    const toggleAlwaysBtn = document.getElementById('toggleAlwaysBtn');
+    const toggleOverlayBtn = document.getElementById('toggleOverlayBtn');
+    const statusDiv = document.getElementById('status');
+    
+    // Initialize state
+    let currentMode = '?';
+    let currentTracking = '?';
+    let currentAlwaysOnTop = '?';
+    let currentOverlayInvisible = '?';
+    
+    // Update UI based on mode
+    function updateModeDisplay() {
+      modeDisplay.textContent = `Mode: ${currentMode}`;
+      modeDisplay.className = currentMode === 'detected' ? 'mode-detected' : 'mode-undetectable';
+    }
+    
+    function updateTrackingDisplay() {
+      statusDiv.textContent = `Task Manager Tracking: ${currentTracking}`;
+      statusDiv.style.background = currentTracking === 'enabled' ? '#1a1a24' : '#2a2a3a';
+    }
+    
+    function updateAlwaysDisplay() {
+      toggleAlwaysBtn.textContent = `Always On Top: ${currentAlwaysOnTop}`;
+      toggleAlwaysBtn.className = currentAlwaysOnTop === 'enabled' 
+        ? 'btn btn-warning' : 'btn btn-secondary';
+    }
+    
+    function updateOverlayDisplay() {
+      toggleOverlayBtn.textContent = currentOverlayInvisible 
+        ? 'Exit Invisible Mode' : 'Toggle Invisible Overlay';
+      toggleOverlayBtn.className = currentOverlayInvisible 
+        ? 'btn btn-warning' : 'btn btn-warning';
+    }
+    
+    // Load initial state from main process
+    async function initialize() {
+      try {
+        const mode = await electronAPI.getMode();
+        currentMode = mode.mode;
+        updateModeDisplay();
+        
+        const tracking = await electronAPI.getTracking();
+        currentTracking = tracking.enabled ? 'enabled' : 'disabled';
+        updateTrackingDisplay();
+        
+        const always = await electronAPI.getAlwaysOnTop();
+        currentAlwaysOnTop = always.enabled ? 'enabled' : 'disabled';
+        updateAlwaysDisplay();
+        
+        const overlay = await electronAPI.getOverlayInvisible();
+        currentOverlayInvisible = overlay.invisible ? 'enabled' : 'disabled';
+        currentOverlayInvisible = overlay.invisible;
+        updateOverlayDisplay();
+      } catch (err) {
+        console.error('Failed to initialize:', err);
+        statusDiv.textContent = 'Error loading state';
+      }
+    }
+    
+    // Toggle mode button
+    toggleModeBtn.addEventListener('click', async () => {
+      try {
+        await electronAPI.toggleMode();
+        const mode = await electronAPI.getMode();
+        currentMode = mode.mode;
+        updateModeDisplay();
+        statusDiv.textContent = `Mode changed to: ${currentMode}`;
+      } catch (err) {
+        console.error('Toggle mode error:', err);
+        statusDiv.textContent = 'Failed to toggle mode';
+      }
+    });
+    
+    // Toggle tracking button
+    toggleTrackingBtn.addEventListener('click', async () => {
+      try {
+        await electronAPI.toggleTracking();
+        const tracking = await electronAPI.getTracking();
+        currentTracking = tracking.enabled ? 'enabled' : 'disabled';
+        updateTrackingDisplay();
+        statusDiv.textContent = `Tracking ${currentTracking}`;
+      } catch (err) {
+        console.error('Toggle tracking error:', err);
+        statusDiv.textContent = 'Failed to toggle tracking';
+      }
+    });
+    
+    // Toggle always on top button
+    toggleAlwaysBtn.addEventListener('click', async () => {
+      try {
+        await electronAPI.toggleAlwaysOnTop();
+        const always = await electronAPI.getAlwaysOnTop();
+        currentAlwaysOnTop = always.enabled ? 'enabled' : 'disabled';
+        updateAlwaysDisplay();
+        statusDiv.textContent = `Always on top: ${currentAlwaysOnTop}`;
+      } catch (err) {
+        console.error('Toggle always-on-top error:', err);
+        statusDiv.textContent = 'Failed to toggle always on top';
+      }
+    });
+    
+    // Toggle overlay invisible button
+    toggleOverlayBtn.addEventListener('click', async () => {
+      try {
+        await electronAPI.toggleOverlayInvisible();
+        const overlay = await electronAPI.getOverlayInvisible();
+        currentOverlayInvisible = overlay.invisible ? 'enabled' : 'disabled';
+        updateOverlayDisplay();
+        statusDiv.textContent = `Overlay invisible: ${currentOverlayInvisible}`;
+      } catch (err) {
+        console.error('Toggle overlay invisible error:', err);
+        statusDiv.textContent = 'Failed to toggle overlay invisible';
+      }
+    });
+    
+    // Listen for updates from main process
+    window.electronAPI = {
+      onModeChange: (callback) => {
+        const subscription = ipcRenderer.on('mode-updated', (event, { mode }) => {
+          currentMode = mode;
+          updateModeDisplay();
+        });
+        return () => ipcRenderer.removeListener('mode-updated', subscription);
+      },
+      onTrackingChange: (callback) => {
+        const subscription = ipcRenderer.on('tracking-updated', (event, { enabled }) => {
+          currentTracking = enabled ? 'enabled' : 'disabled';
+          updateTrackingDisplay();
+        });
+        return () => ipcRenderer.removeListener('tracking-updated', subscription);
+      },
+      onAlwaysOnTopChange: (callback) => {
+        const subscription = ipcRenderer.on('always-on-top-updated', (event, { enabled }) => {
+          currentAlwaysOnTop = enabled ? 'enabled' : 'disabled';
+          updateAlwaysDisplay();
+        });
+        return () => ipcRenderer.removeListener('always-on-top-updated', subscription);
+      },
+      onOverlayInvisibleChange: (callback) => {
+        const subscription = ipcRenderer.on('overlay-invisible-updated', (event, { invisible }) => {
+          currentOverlayInvisible = invisible ? 'enabled' : 'disabled';
+          updateOverlayDisplay();
+        });
+        return () => ipcRenderer.removeListener('overlay-invisible-updated', subscription);
+      }
+    };
+    
+    // Initialize on load
+    initialize();
+  </script>
+</body>
+</html>

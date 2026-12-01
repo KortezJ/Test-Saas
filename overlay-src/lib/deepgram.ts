@@ -1,0 +1,161 @@
+
+/**
+ * Deepgram WebSocket integration for real-time transcription
+ */
+
+export type LectureAudioSource = 'microphone' | 'system';
+
+export type TranscriptionLanguage = string;
+
+export interface DeepgramAudioOptions {
+  source: LectureAudioSource;
+  deviceId?: string;
+}
+
+export interface DeepgramResult {
+  channel: {
+    alternatives: Array<{
+      transcript: string;
+      confidence: number;
+    }>;
+  };
+  is_final: boolean;
+  speech_final: boolean;
+  metadata: {
+    request_id: string;
+  };
+}
+
+export class DeepgramService {
+  private socket: WebSocket | null = null;
+  private mediaRecorder: MediaRecorder | null = null;
+  private activeStream: MediaStream | null = null;
+  private apiKey: string;
+  private language: string;
+  private onTranscript: (text: string, isFinal: boolean) => void;
+  private onError: (error: any) => void;
+
+  constructor(
+    apiKey: string,
+    onTranscript: (text: string, isFinal: boolean) => void,
+    onError: (error: any) => void,
+    language: string = 'en'
+  ) {
+    this.apiKey = apiKey;
+    this.onTranscript = onTranscript;
+    this.onError = onError;
+    this.language = language;
+  }
+
+  private async acquireAudioStream(options: DeepgramAudioOptions): Promise<MediaStream> {
+    if (options.source === 'system') {
+      // Electron grants the display source and Windows loopback audio through
+      // setDisplayMediaRequestHandler in the main process. We request a video
+      // track because Chromium's display-media flow requires one in some
+      // versions, then discard it and keep only the system-audio track.
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: true,
+      });
+
+      stream.getVideoTracks().forEach((track) => {
+        track.stop();
+        stream.removeTrack(track);
+      });
+
+      const audioTracks = stream.getAudioTracks();
+      if (audioTracks.length === 0) {
+        stream.getTracks().forEach((t) => t.stop());
+        throw new Error(
+          'System audio is not available. On Windows, enable loopback capture in Electron; on Mac, use a virtual audio device or microphone.'
+        );
+      }
+
+      return new MediaStream(audioTracks);
+    }
+
+    const audioConstraints: MediaTrackConstraints = {};
+    if (options.deviceId) {
+      audioConstraints.deviceId = { ideal: options.deviceId };
+    }
+
+    return navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+  }
+
+  private pickRecorderMimeType(): string | undefined {
+    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'video/webm'];
+    for (const mime of candidates) {
+      if (MediaRecorder.isTypeSupported(mime)) return mime;
+    }
+    return undefined;
+  }
+
+  async start(audioOptions: DeepgramAudioOptions = { source: 'microphone' }) {
+    try {
+      const stream = await this.acquireAudioStream(audioOptions);
+      this.activeStream = stream;
+
+      const url = `wss://api.deepgram.com/v1/listen?model=nova-2&language=${encodeURIComponent(this.language)}&smart_format=true&interim_results=true`;
+
+      this.socket = new WebSocket(url, ['token', this.apiKey]);
+
+      this.socket.onopen = () => {
+        console.log(`Deepgram WebSocket connected (language: ${this.language}, source: ${audioOptions.source})`);
+
+        const mimeType = this.pickRecorderMimeType();
+        this.mediaRecorder = mimeType
+          ? new MediaRecorder(stream, { mimeType })
+          : new MediaRecorder(stream);
+
+        this.mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0 && this.socket && this.socket.readyState === WebSocket.OPEN) {
+            this.socket.send(event.data);
+          }
+        };
+
+        this.mediaRecorder.start(250);
+      };
+
+      this.socket.onmessage = (message) => {
+        const data = JSON.parse(message.data) as DeepgramResult;
+        if (data.channel?.alternatives[0]) {
+          const transcript = data.channel.alternatives[0].transcript;
+          if (transcript) {
+            this.onTranscript(transcript, data.is_final);
+          }
+        }
+      };
+
+      this.socket.onerror = (error) => {
+        console.error('Deepgram WebSocket error:', error);
+        this.onError(error);
+      };
+
+      this.socket.onclose = (event) => {
+        console.log('Deepgram WebSocket closed', event.reason);
+      };
+    } catch (err) {
+      console.error('Failed to start Deepgram:', err);
+      this.onError(err);
+    }
+  }
+
+  stop() {
+    if (this.mediaRecorder) {
+      try {
+        if (this.mediaRecorder.state !== 'inactive') this.mediaRecorder.stop();
+      } catch {
+        /* ignore */
+      }
+      this.mediaRecorder = null;
+    }
+    if (this.activeStream) {
+      this.activeStream.getTracks().forEach((track) => track.stop());
+      this.activeStream = null;
+    }
+    if (this.socket) {
+      this.socket.close();
+    }
+    this.socket = null;
+  }
+}

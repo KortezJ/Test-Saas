@@ -1,0 +1,16 @@
+node_modules/
+dist/
+study-overlay/
+release/
+out/
+artifacts/
+.env
+.env.*
+!.env.example
+
+# Local Electron profiles, logs, and test artifacts
+.electron-*/
+*.log
+
+# The public website lives in the sibling Mock Design project.
+Website/
