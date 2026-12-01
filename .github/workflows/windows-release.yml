@@ -3,6 +3,8 @@ name: Windows release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
 
@@ -12,6 +14,12 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_AUTH_WEB_URL: https://heysolvely.com/desktop-auth
+      VITE_ENABLE_AUTH_BYPASS: 'false'
+      ELECTRON_AUTH_BYPASS: '0'
 
     steps:
       - name: Check out source
@@ -29,12 +37,37 @@ jobs:
       - name: Build desktop and overlay
         run: npm run build:desktop
 
+      - name: Run desktop tests
+        run: npm test
+
       - name: Package Windows app
         run: npm run release:win
+
+      - name: Normalize portable download name
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -LiteralPath release -Filter '*.exe' | Select-Object -First 1
+          if ($null -eq $exe) { throw 'electron-builder did not produce a Windows executable.' }
+          Copy-Item -LiteralPath $exe.FullName -Destination 'release/HeySolvely-Portable.exe' -Force
+
+      - name: Update rolling latest release
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true
+            gh release edit latest --repo "$GITHUB_REPOSITORY" --title "HeySolvely latest build" --notes "Automatically refreshed from main at $GITHUB_SHA."
+            gh release upload latest release/HeySolvely-Portable.exe --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create latest release/HeySolvely-Portable.exe --repo "$GITHUB_REPOSITORY" --title "HeySolvely latest build" --notes "Automatically built from main at $GITHUB_SHA." --target "$GITHUB_SHA"
+          fi
 
       - name: Publish GitHub release asset
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: release/*.exe
+          files: release/HeySolvely-Portable.exe
           generate_release_notes: true
