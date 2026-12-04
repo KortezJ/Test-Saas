@@ -34,6 +34,7 @@
     "directories": {
       "output": "release"
     },
+    "artifactName": "HeySolvely.${ext}",
     "files": [
       "dist/**/*",
       "study-overlay/**/*",
